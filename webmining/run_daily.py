@@ -2,7 +2,7 @@
 
     python -m webmining.run_daily                      # live: crawl -> ingest -> score -> snapshot(today)
     python -m webmining.run_daily --skip-crawl         # same without crawling (e.g. no X account)
-    python -m webmining.run_daily --replay 2025-10-01 2025-10-27
+    python -m webmining.run_daily --replay 2026-10-01 2026-10-27
         # replay the seed dataset day by day, as if it had been crawled daily
 
 Schedule the live run once a day with Windows Task Scheduler (see webmining/README.md).

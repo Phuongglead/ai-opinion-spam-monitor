@@ -27,7 +27,7 @@ def q(sql, params=()):
 
 
 if not config.DB_PATH.exists():
-    st.error("No database yet. Run: python -m webmining.run_daily --replay 2025-10-01 2025-10-27")
+    st.error("No database yet. Run: python -m webmining.run_daily --replay 2026-10-01 2026-10-27")
     st.stop()
 
 days = q("SELECT as_of FROM daily_metrics ORDER BY as_of").as_of.tolist()

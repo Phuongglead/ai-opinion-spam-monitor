@@ -1,6 +1,6 @@
 """Experiments for the report (run on demand, not daily).
 
-    python -m webmining.analysis [--as-of 2025-10-27]
+    python -m webmining.analysis [--as-of 2026-10-27]
 
 Writes data-ai-slop-detector/analysis/results.json and figures (*.png).
 """

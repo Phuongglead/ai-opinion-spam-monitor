@@ -41,7 +41,7 @@ and `data-ai-slop-detector/final_detection_processed.pkl` (HF dataset `ronanhans
 ## Run (from the repo root)
 
 ```bash
-python -m webmining.run_daily --replay 2025-10-01 2025-10-27   # build DB from seed, one snapshot per day
+python -m webmining.run_daily --replay 2026-10-01 2026-10-27   # build DB from seed, one snapshot per day
 python -m webmining.analysis                                     # report experiments + figures
 streamlit run webmining/dashboard.py                             # dashboard on http://localhost:8501
 ```

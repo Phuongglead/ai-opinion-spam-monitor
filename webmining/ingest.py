@@ -181,7 +181,7 @@ def ingest_seed(con, log=print) -> dict:
     ids = [tid for tid, _, _ in seq]
     score_rows = [{
         "tweet_id": tid, "ai_confidence": float(a), "sentiment_label": s, "sentiment_prob": float(p),
-        "scorer": "seed", "scored_at": "2025-12-18",
+        "scorer": "seed", "scored_at": "2026-12-18",
     } for tid, a, s, p in zip(ids, scores["ai_confidence"], scores["sentiment_label"],
                               scores["sentiment_prob"])]
     storage.replace_rows(con, "scores", score_rows,
