@@ -51,3 +51,20 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 final_merged_data_nlp*
+
+# Large data / model artifacts (kept locally, not in git)
+*.pkl
+*.joblib
+/*.csv
+!/influencer_leaning.csv
+__pycache__/
+*.pyc
+
+# annotation sheets contain other users' tweets: share them privately, not in git
+annotation/*.csv
+
+# EDA tables that contain real usernames / comment text
+eda_outputs/head_10_rows.csv
+eda_outputs/tail_10_rows.csv
+eda_outputs/categorical_counts/commenter_id_value_counts.csv
+eda_outputs/categorical_counts/comment_content_value_counts.csv

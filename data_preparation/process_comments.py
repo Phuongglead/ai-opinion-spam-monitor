@@ -181,6 +181,6 @@ def process_all_comments(input_dir: str, output_csv_path: str) -> None:
 
 if __name__ == "__main__":
     # Example usage
-    input_directory = r"E:\Project_DS\ai-slop-detector\data_preparation\influencer_data"
+    input_directory = r"data_preparation/influencer_data"
     output_csv = "data_preparation/outputs/processed_comments.csv"
     process_all_comments(input_directory, output_csv)
