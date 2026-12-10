@@ -1088,14 +1088,23 @@ export default function App() {
 
   useEffect(() => {
     fetch("/api/data")
-      .then((res) => res.json())
+      .then(async (res) => {
+        const d = await res.json();
+        if (!res.ok || !d?.stats) {
+          throw new Error(
+            d?.error ||
+              "Dataset not found. Place final_merged_data_nlp.csv in dashboard/public/."
+          );
+        }
+        return d;
+      })
       .then((d) => {
         setData(d);
         setLoading(false);
       })
       .catch((err) => {
         console.error(err);
-        setError("Failed to load data");
+        setError(err instanceof Error ? err.message : "Failed to load data");
         setLoading(false);
       });
   }, []);

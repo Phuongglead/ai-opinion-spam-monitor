@@ -223,6 +223,14 @@ export async function GET() {
     return NextResponse.json(data);
   } catch (error) {
     console.error("Error reading CSV:", error);
-    return NextResponse.json({ error: "Failed to load data" }, { status: 500 });
+    const missing = (error as NodeJS.ErrnoException)?.code === "ENOENT";
+    return NextResponse.json(
+      {
+        error: missing
+          ? "Dataset not found. Place final_merged_data_nlp.csv in dashboard/public/."
+          : "Failed to load data",
+      },
+      { status: missing ? 404 : 500 }
+    );
   }
 }
