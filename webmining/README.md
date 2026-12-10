@@ -26,11 +26,10 @@ IT4868E Web Mining capstone (Link Analysis + Opinion Mining, hybrid method/syste
 | `run_daily.py` | entry point (live / snapshot-only / replay) |
 | `analysis.py` | experiments for the report → `data-ai-slop-detector/analysis/` |
 | `annotation.py` | export 200 accounts for manual labelling, compute kappa + model quality |
-| `dashboard.py` | monitoring UI |
+| `dashboard.py` | monitoring UI (incl. public warning list and admin review tab) |
+| `watchlist.py` | warning list of confirmed bot rage-baiters: auto-flag, human votes, delisting, export |
 
 Full system diagram, warning-list workflow and safeguards: [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md).
-
-| `watchlist.py` | warning list of confirmed bot rage-baiters: auto-flag, human votes, delisting, export |
 
 ## Setup
 
