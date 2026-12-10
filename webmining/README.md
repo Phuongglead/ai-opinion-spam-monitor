@@ -68,12 +68,12 @@ Logs: `data-ai-slop-detector/logs/run_YYYYMMDD.log`; each run is also recorded i
 ## Credits, data and ethics
 
 - **Built on** [ronanhansel/ai-slop-detector](https://github.com/ronanhansel/ai-slop-detector): the seed crawl
-  (Oct 2025), `data_preparation/` cleaning code and the detector choice come from that repository, which has no
+  (Oct 2026), `data_preparation/` cleaning code and the detector choice come from that repository, which has no
   license file. Our additions are the `webmining/` package (incremental crawler, SQLite store, link analysis,
   opinion mining, daily pipeline, dashboard) and the scripts in `data_preparation/` written for this course.
 - **Labels are pseudo-labels** from `yuchuantian/AIGC_detector_env3`, a detector not trained on short tweets; the
   0.5 threshold is a convention. Account-level claims are checked against the manual set below.
-- **Seed timing bias:** 82% of seed comments fall in 1-27 Oct 2025 because of when they were crawled, so daily
+- **Seed timing bias:** 82% of seed comments fall in 1-27 Oct 2026 (timestamps are shifted forward one year on ingest, see `SEED_YEAR_SHIFT`) because of when they were crawled, so daily
   trends from `--replay` show that the system works, not how AI activity changes over time.
 - **Privacy:** ordinary accounts are pseudonymised (`user_xxxxxx`) in the dashboard and in report outputs; only
   thread owners (public figures whose posts were crawled) are named. Raw data, annotation sheets and X credentials

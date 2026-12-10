@@ -11,7 +11,7 @@ Images: [system.png](system.png), [watchlist_lifecycle.png](watchlist_lifecycle.
 flowchart TD
     subgraph SRC["1. Data sources"]
         X["X (Twitter)<br/>posts of the last 3 days + replies"]
-        SEED["Seed dataset (Oct 2025)<br/>HF: ronanhansel/data-ai-slop-detector"]
+        SEED["Seed dataset (Oct 2026)<br/>HF: ronanhansel/data-ai-slop-detector"]
     end
 
     subgraph ING["2. Collection (daily, scheduled)"]

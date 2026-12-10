@@ -768,6 +768,30 @@ Finally, to ensure reproducibility and transparency regarding the data collectio
 
 By visualizing the pipeline steps---from raw CSV parsing to the calculation of the \textit{Empath} features (aggression, politics, violence)---the dashboard emphasizes the scientific rigor underpinning the visual frontend. It confirms that the displayed statistics are derived from the exact feature set and model architecture detailed in the experimental sections of this report.
 
+
+\section{System Architecture}
+\label{sec:architecture}
+
+The Web Mining extension turns the one-off analysis into a continuously running monitoring system (Figure~\ref{fig:system}). A scheduled job crawls new posts and replies from the monitored X accounts, stores them in a SQLite database, and scores every new comment with the AI-text detector and a sentiment model. A daily snapshot then builds the interaction graph up to that day and computes link-analysis measures (PageRank, HITS, Louvain communities, betweenness, and propagation of AI scores) together with opinion-mining measures (the lift of positive and negative sentiment of AI-like comments over human comments for each thread owner). The seed dataset, collected in October 2026, is replayed day by day so that the same code path serves both the historical data and live crawls.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=0.72\textheight]{image/system.png}
+    \caption{End-to-end architecture of the monitoring system: data sources, daily collection, storage, analysis, the human-reviewed warning list, and the outputs (dashboard, exported list, reports). Dotted arrows show the scheduler triggering the crawl and the flagging step.}
+    \label{fig:system}
+\end{figure}
+
+\subsection{Warning List of Confirmed Bot-Like Rage-Baiters}
+
+Because detector scores are probabilities and the detector was not trained on short posts, no account is published on the strength of a score alone. The pipeline only \emph{flags} an account as a candidate when, in at least three daily snapshots, it has at least five scored comments, a mean AI score of at least 0.8, and a negative-comment share of at least 0.6. Candidates are then reviewed by people: an account is confirmed only after two independent reviewers agree, and a split vote waits for a third reviewer. A confirmed account appears on the public warning list together with the comments that justify the listing, and it can be removed again at any time after an appeal or a mistake (Figure~\ref{fig:lifecycle}). Every vote, status change, and removal is written to an append-only audit log. The public view shows pseudonyms by default, so naming an account is a deliberate decision of the maintainers.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{image/watchlist_lifecycle.png}
+    \caption{Life cycle of an account on the warning list. Only human votes move an account from candidate to confirmed.}
+    \label{fig:lifecycle}
+\end{figure}
+
 \section{Disclaimer}
 
 This study is conducted for academic and research purposes only. All analyses are based on publicly available data collected from the X (formerly Twitter) platform in accordance with platform access constraints and rate limits. No private or deleted content is included.

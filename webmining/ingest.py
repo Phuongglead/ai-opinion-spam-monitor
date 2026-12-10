@@ -27,6 +27,12 @@ def snowflake_time(tweet_id: int) -> str:
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def shift_year(ts: str, years: int) -> str:
+    """'2025-10-27T12:00:00Z' -> '2026-10-27T12:00:00Z' (Feb 29 becomes Feb 28)."""
+    out = f"{int(ts[:4]) + years:04d}{ts[4:]}"
+    return out.replace("-02-29", "-02-28") if ts[5:10] == "02-29" else out
+
+
 def tweet_id_of(item: dict):
     if item.get("id"):
         return int(item["id"])
@@ -49,6 +55,8 @@ def _walk(items, influencer, root_id, parent_id, level, source, first_seen, out)
         if level == 0:
             influencer, root_id = it.get("username", ""), tid
         created = it.get("created_at") or snowflake_time(tid)
+        if source == "seed":
+            created = shift_year(created, config.SEED_YEAR_SHIFT)
         out.append({
             "tweet_id": tid,
             "author": it.get("username", ""),

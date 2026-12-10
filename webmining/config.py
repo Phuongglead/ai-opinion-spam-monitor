@@ -8,10 +8,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data-ai-slop-detector"
 
-# Seed dataset (crawled in Oct 2025, already scored by the SOTA detector + tweetnlp)
+# Seed dataset (crawled in Oct 2026, already scored by the SOTA detector + tweetnlp)
 SEED_RAW_DIR = ROOT / "data_preparation" / "influencer_data"
 SEED_PROCESSED_CSV = ROOT / "data_preparation" / "outputs" / "processed_comments.csv"
 SEED_SCORES_PKL = DATA_DIR / "final_detection_processed.pkl"
+# The raw seed tweets carry their original timestamps; they are moved forward by this many years when loaded,
+# so the stored dataset (and every daily snapshot / replay) is dated 2026.
+SEED_YEAR_SHIFT = 1
 
 # New crawls land in raw/YYYY-MM-DD/<influencer>.json
 RAW_DIR = DATA_DIR / "raw"

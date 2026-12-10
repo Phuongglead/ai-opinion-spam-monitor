@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS tweets (
     created_at      TEXT NOT NULL,      -- UTC ISO timestamp
     link            TEXT,
     lang            TEXT,
-    source          TEXT NOT NULL,      -- 'seed' (Oct 2025 dataset) or 'crawl'
+    source          TEXT NOT NULL,      -- 'seed' (Oct 2026 dataset) or 'crawl'
     first_seen      TEXT NOT NULL       -- date the pipeline first stored it
 );
 CREATE INDEX IF NOT EXISTS ix_tweets_created ON tweets(created_at);
