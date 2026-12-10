@@ -1,0 +1,785 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{indentfirst}
+\usepackage{placeins}
+\usepackage{tabularx}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\usepackage{placeins}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{url}
+\begin{document}
+
+% =========================
+% Cover Page
+% =========================
+\begin{titlepage}
+    \centering
+    \vspace*{3.5cm}
+
+    % Title
+    {\LARGE {DATA SCIENCE CAPSTONE PROJECT}\par}
+    \vspace{0.4cm}
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.2\linewidth]{hust.png}
+        \label{fig:my_image_label} % Optional: for cross-referencing
+    \end{figure}
+    
+    \vspace{0.4cm}
+    
+    {\large \textbf{Is ``AI Slop" Polarizing Political Opinions?}}
+
+    \vspace{2.2cm}
+
+    % Information table
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{rl}
+        \textbf{Course Name:} & Web Mining \\
+        \textbf{Course ID:} & IT4868E \\
+        \textbf{Instructor:} & \textit{TS. Nguyen Kiem Hieu} \\
+        \textbf{Group Members:} & \textit{Tran Vu Manh Duc – 20235487} \\
+                               & \textit{Trinh Ha Phuong – 20235546} \\
+                               & \textit{Tran Le Ha Dan – 20235483} \\
+                               & \textit{Max Lazar – 20260028S} \\
+    \end{tabular}
+
+    \vfill
+
+    {\large December 25, 2025\par}
+
+\end{titlepage}
+
+\tableofcontents
+
+\newpage
+
+\begin{abstract}
+The large-scale adoption of generative artificial intelligence has enabled the widespread production of synthetic content on social media, raising concerns about its potential role in amplifying emotional polarization in political discourse. In this study, we analyze approximately 140{,}000 comments collected from discussions surrounding 71 influential accounts on X (formerly Twitter) to examine whether AI-generated participation exhibits systematically different affective patterns from human discourse. Due to the absence of ground-truth labels, we adopt a weakly supervised framework in which probabilistic pseudo-labels from a state-of-the-art detection model are used to train an interpretable XGBoost classifier on linguistic, behavioral, and embedding-based features. Emotional intensity is modeled through a composite affective representation capturing rage, offensiveness, and hate-related language in conjunction with sentiment neutrality. Our results indicate that, on average, AI-generated comments display lower emotional volatility than human-authored content; however, a small subset of highly toxic users is disproportionately synthetic, suggesting concentrated misuse rather than uniform amplification. Furthermore, aggregating behavior at the user level substantially improves label stability and classification performance, highlighting the importance of longitudinal stylistic patterns. These findings suggest that AI-generated content is not inherently polarizing but can contribute to emotional disruption when deployed strategically at the extremes.
+\end{abstract}
+
+
+\section{Introduction}
+
+The contemporary digital information ecosystem is increasingly shaped by large-scale automation. Advances in generative artificial intelligence have dramatically lowered the cost of producing textual content, enabling the mass generation of comments, replies, and conversational agents at unprecedented scale. While this capability has legitimate applications, it has also introduced a growing volume of low-quality synthetic discourse—commonly referred to as ``AI slop''. In political contexts, this phenomenon is particularly concerning, as online political discussion is already characterized by emotional volatility, tribalism, and affective polarization.
+
+On platforms such as X (formerly Twitter), users are frequently drawn into emotionally charged arguments that prioritize provocation and engagement over deliberation or resolution. A critical source of frustration in these interactions is the growing ambiguity surrounding the identity and intent of conversational participants. Users cannot easily distinguish between good-faith human disagreement, repetitive human rage-baiters, and automated or semi-automated accounts designed primarily to maximize interaction metrics. As a result, individuals often invest significant time and emotional energy in conversations that are structurally incapable of reaching meaningful conclusions.
+
+This observation motivates a practical and user-centered research problem: \emph{How can users determine whether a political conversation is worth engaging in, or whether it is dominated by synthetic actors or rage-bait behavior intended solely to provoke emotional responses?} Existing public discussions around AI-generated content often rely on anecdotal evidence or isolated examples, while large-scale empirical analysis is hindered by the absence of ground-truth labels distinguishing human from AI-generated text in real-world social media data.
+
+From a scientific standpoint, this uncertainty extends to a broader unresolved question: whether AI-generated content inherently amplifies polarization and rage, or whether its impact is more nuanced and concentrated among specific subsets of actors. Addressing this question requires moving beyond text-only detection toward a behavioral and affective analysis that captures emotional intensity, stylistic consistency, and interaction patterns over time.
+
+In response, this study combines large-scale data collection, weakly supervised learning, and affective signal modeling to jointly analyze who is participating in political discourse and how they behave emotionally. The project reframes bot detection as a transparency and awareness tool rather than a moderation mechanism, aiming to support informed disengagement rather than censorship. In addition to its analytical contribution, the work lays the foundation for a user-facing application that allows individuals to query an X account and assess both its likelihood of being synthetic and its tendency toward rage-bait behavior.
+
+The main contributions of this project are threefold:
+\begin{itemize}
+    \item We develop a lightweight and scalable human--bot detection model using weak supervision and feature-based learning, suitable for large-scale analysis and real-time inference.
+    \item We propose a rage-bait analysis framework that integrates sentiment, rage, offensiveness, and hate-related signals to identify emotionally manipulative discourse, including cases masked by neutral or polite language.
+    \item We conduct an empirical, hypothesis-driven study of the relationship between bot behavior, human participation, and rage-bait dynamics in political discussions, providing evidence that synthetic actors are disproportionately represented among the most extreme and toxic participants rather than uniformly amplifying polarization.
+\end{itemize}
+
+\section{Background}
+\label{sec:background}
+
+\subsection{Synthetic Content in Online Political Discourse}
+
+Recent advances in large language models have enabled the large-scale generation of synthetic text that is increasingly difficult to distinguish from human-authored content. As a result, online platforms now host a growing volume of AI-generated posts and comments, particularly in high-engagement domains such as political discussion. This development has raised concerns regarding the potential influence of synthetic actors on public discourse, including their capacity to shape narratives, amplify specific viewpoints, and alter interaction dynamics.
+
+Political communication on social media is especially sensitive to such effects due to its reliance on short-form text, rapid dissemination, and emotionally charged interactions. Prior work has shown that political content is prone to polarization and conflict escalation, with emotional language—particularly anger and moral outrage—playing a central role in driving engagement and visibility. These characteristics make political discussions a relevant context for examining the behavioral properties of synthetic content and its potential downstream effects.
+
+\subsection{Emotion, Toxicity, and Engagement}
+
+A substantial body of research has established that emotional intensity is a key factor in online interaction dynamics. Negative emotions such as anger, hostility, and contempt are strongly associated with increased attention, reply rates, and prolonged conversational threads. Measures of sentiment, offensiveness, and hate-related language have therefore become common analytical tools in studies of online polarization and conflict.
+
+Automated affective analysis has enabled large-scale measurement of such phenomena, allowing researchers to quantify emotional tone and toxic behavior across millions of posts. However, these signals are often noisy and context-dependent, particularly in political settings where irony, sarcasm, and rhetorical framing are prevalent. As a result, emotion-related features are typically interpreted probabilistically rather than as definitive indicators of intent or harm.
+
+\subsection{Detection of AI-Generated Text and Weak Supervision}
+
+Identifying AI-generated content in real-world social media data presents significant challenges. While supervised classifiers have demonstrated strong performance on curated benchmarks, large-scale political datasets rarely provide reliable ground-truth labels distinguishing human and synthetic authorship. This limitation has motivated the use of weak supervision, pseudo-labeling, and confidence-aware inference methods.
+
+In such approaches, a high-capacity reference model is used to assign probabilistic labels that reflect the likelihood of synthetic generation. These labels are not treated as ground truth, but rather as noisy supervisory signals that can guide downstream analysis. Weak supervision enables scalable study of AI-generated content while explicitly acknowledging uncertainty in label assignment.
+
+\subsection{User-Level Aggregation and Behavioral Stability}
+
+Social media data exhibits highly skewed participation patterns, with most users contributing few posts and a small minority accounting for a large share of activity. Treating each post as an independent sample can therefore obscure user-level behavioral regularities and amplify noise in downstream modeling.
+
+Prior work has shown that aggregating content at the user level can improve the stability of inferred attributes, including linguistic style, topical focus, and affective tendencies. Repeated observations of the same user allow for more reliable estimation of both mean behavior and variability over time. These considerations are particularly relevant in weakly supervised settings, where individual labels may be noisy but exhibit consistency when aggregated across multiple observations.
+
+\subsection{Text Representation and Embedding Spaces}
+
+The choice of textual representation plays a critical role in modeling online discourse. Lexical representations such as TF--IDF capture surface-level word usage, while neural sentence embeddings encode broader semantic relationships. In addition, category-based affective representations provide structured summaries of emotional and psychological dimensions.
+
+Each representation induces a different geometric structure over the data, influencing how similarity, variability, and uncertainty are expressed. Understanding these latent structures is important for downstream tasks such as clustering, aggregation, and classification, particularly when modeling nuanced behavioral differences rather than discrete topic boundaries.
+
+\subsection{Affective Polarization and Emotional Activation}
+\label{sec:background_affective}
+
+Affective Polarization Theory conceptualizes political polarization as an
+emotional and social process rather than a purely ideological divergence.
+Seminal work by Iyengar et al.~\cite{iyengar2019affective} demonstrates that
+political conflict is sustained not by generalized dissatisfaction or uniformly
+negative sentiment, but by the activation of specific high-arousal emotions,
+particularly anger and moral hostility, directed toward perceived out-groups.
+Within this framework, emotional intensity and antagonistic affect play a central
+role in reinforcing group boundaries and escalating conflict.
+
+Recent large-scale studies of online political discourse further support this
+perspective. Empirical evidence reported in \textit{PNAS} (2025) shows that
+polarization intensifies when emotionally activating states—especially anger and
+offensiveness—are synchronized across interactions, even when the overall tone of
+the discourse is not strongly negative~\cite{pnas2025polarization}. These findings
+suggest that sentiment polarity alone is insufficient for capturing the emotional
+mechanisms that drive digital polarization.
+
+Importantly, prior research indicates that polarizing content does not always
+manifest as overt hostility. In digitally mediated environments, emotionally
+charged messages may be framed using restrained, neutral, or even polite language
+while still conveying inflammatory or divisive claims. This distinction is
+particularly relevant in the context of synthetic or algorithmically generated
+content, which may strategically suppress explicit sentiment while preserving
+high levels of emotional activation.
+
+Motivated by these theoretical insights, this study adopts a multidimensional
+affective representation that jointly considers emotional intensity, toxicity,
+and sentiment expression. Rather than relying on sentiment polarity in isolation,
+we focus on how high-arousal antagonistic signals interact with emotionally neutral
+presentation, providing a principled foundation for quantifying rage-bait dynamics
+in both human- and AI-generated political discourse.
+
+
+\section{Working with Data}
+\label{sec:workwithdata}
+
+This section describes the end-to-end data pipeline employed in this study, from collection and preprocessing to feature construction and exploratory analysis. Given the absence of human-annotated ground truth and the reliance on weak supervision, particular care is taken to ensure transparency, reproducibility, and methodological separation between data preparation, representation design, and subsequent modeling.
+
+We first detail the data collection process, including the selection of influential accounts, scraping constraints imposed by the X (formerly Twitter) platform, and the resulting hierarchical structure of posts, comments, and replies. We then outline the data cleaning procedures used to normalize and standardize raw textual content while preserving semantic and stylistic information.
+
+Next, we introduce the feature engineering pipeline, which combines interpretable behavioral signals, affective and sentiment-based indicators, and multiple textual representation strategies. These features are designed to capture both the semantic content of individual comments and higher-order stylistic patterns that emerge across a user’s comment history.
+
+Finally, we conduct an exploratory data analysis (EDA) to validate data integrity, examine the distribution and uncertainty of weak labels, and identify user-level and representational patterns that motivate downstream modeling choices. Throughout this section, all analyses are descriptive and diagnostic in nature and are not used to evaluate predictive performance.
+
+% What are we talking about in this section?
+\subsection{Data collection}
+The data collection procedure preserves both content and conversational context across multiple interaction levels. However, raw social media data inherently contains substantial noise, redundancy, and platform-specific artifacts that can bias downstream analysis. To ensure analytical validity and structural consistency, the collected data undergoes a systematic preprocessing stage.
+\label{sec:datacoll}
+% Talk about Data Collection and Cleaning, display data distribution.
+
+% \begin{itemize}
+%     \item Influencers (80 people but now only 71 due to regulartions, violations, etc.) Remember to quote the original paper in the footnote.
+%     \item Data stucture, formatting. hierachical data structre, nested structure (use \textit{verbatim} to quote code block here)
+%     \item process of scrapping data (emphasise twitter's limit on scrappers)
+% \end{itemize}
+\subsubsection{Collection}
+This study focuses on social media interactions associated with influential accounts on the X (formerly Twitter) platform. Based on a comprehensive review of prior literature\cite{pew2024newsinfluencers}, 80 influencers were initially selected for data collection due to their relevance and frequency of reference in the research context.
+\begin{table}[H]
+    \centering
+    \caption{List of 80 Influential Accounts Selected for the Study}
+    \label{tab:influencers}
+    \small 
+    \begin{tabular}{llll}
+        \toprule
+        \multicolumn{4}{c}{\textbf{Usernames}} \\
+        \midrule
+        \texttt{AdamParkhomenko} & \texttt{ArielleScarcell} & \texttt{AstroTerry} & \texttt{bariweiss} \\
+        \texttt{blackintheempir} & \texttt{bresreports} & \texttt{brithume} & \texttt{burgessev} \\
+        \texttt{ByYourLogic} & \texttt{CarlHigbie} & \texttt{CensoredMen} & \texttt{ChrisLoesch} \\
+        \texttt{CollinRugg} & \texttt{Daminous\_Purity} & \texttt{danpfeiffer} & \texttt{danprimack} \\
+        \texttt{davetroy} & \texttt{dlacalle\_IA} & \texttt{DrLoupis} & \texttt{ejmalrai} \\
+        \texttt{eveforamerica} & \texttt{feliciasonmez} & \texttt{FiorellaIsabelM} & \texttt{FrankDangelo23} \\
+        \texttt{garethicke} & \texttt{Gdad1} & \texttt{GregRubini} & \texttt{HilzFuld} \\
+        \texttt{IamBrookJackson} & \texttt{jacksonhinkle} & \texttt{jayrosen\_nyu} & \texttt{JillFillipovic} \\
+        \texttt{jimsciutto} & \texttt{JoeConchaTV} & \texttt{JonahDispatch} & \texttt{JonathanTurley} \\
+        \texttt{JoshDenny} & \texttt{kacdnp91} & \texttt{KatiePhang} & \texttt{KeneAkers} \\
+        \texttt{kristina\_wong} & \texttt{kyledcheney} & \texttt{laurashin} & \texttt{LEBassett} \\
+        \texttt{LeftAtLondon} & \texttt{Leslieoo7} & \texttt{LibertyCappy} & \texttt{MarchandSurgery} \\
+        \texttt{MarkHertling} & \texttt{MaryLTrump} & \texttt{MattBruenig} & \texttt{MelonieMac} \\
+        \texttt{MikeASperrazza} & \texttt{MikeSington} & \texttt{MollyOxFFF} & \texttt{MsAvaArmstrong} \\
+        \texttt{NAChristakis} & \texttt{nic\_carter} & \texttt{OMGN02Trump} & \texttt{Prolotario1} \\
+        \texttt{Rach\_IC} & \texttt{RightWingCope} & \texttt{RogerJStoneJr} & \texttt{saifedean} \\
+        \texttt{SamParkerSenate} & \texttt{SarahTheHaider} & \texttt{secupp} & \texttt{simon\_schama} \\
+        \texttt{StellaParton} & \texttt{Tatarigami\_UA} & \texttt{thatdayin1992} & \texttt{TheBigMigShow} \\
+        \texttt{thecoastguy} & \texttt{thejackhopkins} & \texttt{TimlnHonolulu} & \texttt{WBrettWilson} \\
+        \texttt{yarahawari} & \texttt{ylecun} & & \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Data acquisition was conducted by crawling publicly available content from the X platform under strict platform-imposed rate limits and access controls. The scraping pipeline was explicitly rate-limited, incorporating fixed delays between consecutive requests to mitigate throttling and temporary blocking. Despite these precautions, strict enforcement of rate limits occasionally resulted in session invalidation, further constraining data accessibility. Consequently, due to these platform restrictions and the presence of private, suspended, or otherwise inaccessible target accounts, data was successfully retrieved from 71 of the 80 initially selected influencers.\\
+For each account, up to 100 of the earliest available posts were retrieved, followed by up to 100 comments per post and 10 replies per comment. To preserve conversational structure, replies were limited to a maximum depth of two levels, resulting in a nested hierarchy of the form: original Twitter post $\longrightarrow$ reply $\longrightarrow$ reply. The dataset structure follows a recursive JSON schema, as illustrated below:
+\begin{verbatim}
+{
+    username, content, likes, retweet, share, views, replies,
+    replies_content: {
+        username, content, likes, retweet, share, views, replies,
+        replies_content: {
+            username, content, likes, retweet, share, views, replies
+        }
+    }
+}
+\end{verbatim}
+In total, the final dataset comprises approximately 140,000 comments across all levels of the reply hierarchy, generated by around 78,000 unique users.
+
+\subsubsection{Data Cleaning}
+Raw post and comment data collected in JSON format were processed using two dedicated preprocessing pipelines: one for posts and one for comments. To facilitate analysis, files were parsed into flattened relational tables while utilizing unique identifiers (\texttt{post\_id}, \texttt{comment\_id}, \texttt{parent\_id}) to maintain the conversational hierarchy. Duplicates were handled by enforcing primary key constraints on these IDs, ensuring each comment was counted only once.
+
+Subsequently, textual content is normalized through a multi-stage pipeline designed to reduce noise while retaining semantic value. The process begin with ASCII transliteration, lowercasing, contraction expansion, and whitespace normalization. Vocabulary is standardized by mapping slang to canonical forms and reducing repeated character sequences. Stopwords are filtered, while negation terms are standardized to the token ``not''. Finally, platform-specific artifacts, special characters and emojis are stripped, and entities such as URLs, user mentions, and numbers are replaced with generic tokens (e.g., \texttt{link}, \texttt{tag}, \texttt{number}).
+
+\subsection{Feature engineering}
+Following data cleaning and normalization, a structured feature engineering pipeline is applied to transform raw textual data into model-ready representations. The extracted features are designed to balance interpretability and expressive power, combining transparent behavioral signals, linguistically grounded representations, and controlled contextual embeddings. This multi-level feature design enables the analysis to capture stylistic patterns, semantic content, and affective dynamics of social media discourse while avoiding reliance on end-to-end black-box models.
+
+\label{sec:featureengineering}
+% After ensuring data collection is completed, we performed additional feature engineering by...
+
+% Describe in detail feature engineering (transparent, black box, MiniLM, etc.) how do we extract features
+
+\subsubsection{Behavior Features}
+A set of behavioral features is extracted to capture stylistic and usage patterns in user-generated content, specifically: \texttt{num\_emojis}, \texttt{num\_text\_emojis}, \texttt{num\_caps\_words},\linebreak \texttt{num\_unicode\_chars}, \texttt{contains\_media}, \texttt{contains\_link}, \texttt{num\_tagged\_people}, \texttt{tagged\_grok}, and \texttt{used\_slang}.
+
+These features include counts of emojis and text-based emoticons, uppercase word usage, and Unicode character frequency, as well as binary indicators for the presence of media and external links. Interaction-related signals, such as the number of tagged users and references to automated agents (e.g., Grok), are also included. Furthermore, slang usage is explicitly modeled as a binary feature.
+
+\subsubsection{Sentence Embedding}
+To convert textual data into numerical representations suitable for downstream machine learning models, a hybrid strategy prioritizing interpretability is employed.
+
+The process initiated with explicit feature extraction. First, TF-IDF\cite{robertson2004understanding} is applied to the cleaned text to capture term-level importance, with the vocabulary size limited to 5,000 features to control dimensionality. Since raw TF-IDF vectors are high-dimensional and sparse, Truncated Singular Value Decomposition (SVD) is used to project them into a lower-dimensional latent space, producing LSA embeddings. Complementing this, Empath is utilized to generate semantic and psychological category-based features. For each sentence, words areare mapped to predefined Empath categories and normalized to produce a dense vector representing high-level semantic traits such as emotion, cognition, and social behavior.
+
+To capture contextual dependencies often missed by linear methods, the MiniLM-L6 v2 model is used to extract context-aware representations. Crucially, rather than utilizing the raw high-dimensional embeddings—which function as a ``black box''—semantic information is distilled into just two scalar features. Upon applying K-means clustering ($K=2$) to the embedding space, the Euclidean distances from each instance to the two cluster centroids are calculated, yielding the features \texttt{dist\_to\_centroid\_0} and \texttt{dist\_to\_centroid\_1}. This approach enables the leverage of deep semantic alignment while ensuring the model remains fully interpretable.
+
+Finally, user-level stylistic variation is modeled by computing the standard deviation of a user's comment history across Empath, LSA, and MiniLM embeddings, effectively capturing the consistency versus variability in individual language use across multiple comments.
+
+\subsubsection{Sentiment Feature}
+Drawing on Affective Polarization Theory, we recognize that digital conflict is driven by the alignment of specific negative emotions rather than simple ``unhappiness.'' Research by Iyengar et al. (2019)\cite{iyengar2019affective} and recent studies in PNAS (2025)\cite{pnas2025polarization} identify that polarization thrives when high-arousal states, particularly anger and offensiveness, are synchronized.
+
+To operationalize this mechanism, the CardiffNLP TweetNLP suite was employed to extract affective and behavioral features from social media text. Unlike generic Large Language Models (LLMs), TweetNLP classifiers are optimized specifically on Twitter data, enabling sensitivity to vernacular specific to the platform, irony, and contemporary hate speech patterns commonly observed in(``slopaganda''). Rather than relying on a single metric, an ensemble of classifiers generates a multidimensional affective representation for each comment $C_i$, defined as the vector $[s_i, h_i, o_i, r_i, i_i]$, where:
+
+\begin{itemize}
+    \item $s$: Sentiment polarity (range $[-1, 1]$).
+    \item $h, o, r, i$: Probabilities (range $[0, 1]$) for Hate Speech, Offensiveness, Rage, and Irony, respectively.
+\end{itemize}
+
+Synthesizing these components, the Rage-Bait Index (RBI) is proposed:
+
+\begin{equation}
+    RBI = (r_i + o_i + h_i) \times (1 - |s_i|)
+\end{equation}
+
+where $r$ denotes rage, $o$ represents offensiveness, $h$ signifies hate speech, and $s$ corresponds to sentiment.
+
+The inclusion of the $(1 - |s_i|)$ term is critical for identifying the unique profile of AI-generated ``slop.'' In contrast to traditional human aggression characterized by overtly negative sentiment scores, AI slop often inhabits an ``uncanny valley'' of discourse. It frequently utilizes a polite and seemingly neutral tone to deliver highly offensive or polarizing claims. By weighting neutral sentiment values heavily when high toxicity is present, the RBI effectively captures this sophisticated masking to distinguish between human rage and synthetic polarization.
+
+\subsection{Exploratory Data Analysis}
+\label{sec:eda}
+
+This section presents an exploratory analysis of the collected dataset with three primary objectives: (i) validating data integrity and basic structural properties, (ii) characterizing the uncertainty and behavior of the weak supervision signal, and (iii) identifying user-level and representational patterns that motivate subsequent modeling choices. All analyses in this section are descriptive in nature and are not used to optimize model performance or test hypotheses.
+
+Given the absence of human-annotated ground truth distinguishing human- and AI-generated content, particular attention is paid to understanding the distribution, stability, and limitations of the AI confidence signal used throughout the study. We further examine how repeated observations of the same user affect label consistency and reveal higher-order stylistic regularities that are not observable at the single-comment level.
+
+Finally, we explore the geometric structure induced by different text embedding representations to assess their suitability for downstream probabilistic modeling and user-level aggregation. Together, these analyses establish the empirical foundations for the modeling strategies and hypotheses developed in later sections.
+
+
+\subsubsection{Dataset Overview and Integrity}
+\label{sec:eda_overview}
+
+We begin by summarizing the overall structure and scale of the collected dataset. The corpus consists of 139,407 records drawn from political discussions on X (formerly Twitter), comprising posts, comments, and replies associated with multiple influencer accounts. In total, the dataset contains contributions from 99,370 unique users, indicating a high degree of user diversity relative to corpus size.
+
+Table~\ref{tab:dataset_stats} reports the main descriptive statistics of the dataset. Each record is represented by 279 features, spanning textual content, linguistic attributes, and weak supervision signals. Overall data quality is high: missing values account for only 0.12\% of all entries. Missingness is largely concentrated in structural metadata fields such as \texttt{parent\_id}, reflecting the presence of root-level posts rather than data corruption. All label-related fields are fully observed.
+
+We further compute basic statistics of comment length to characterize the granularity of user-generated content. On average, comments contain approximately 16 tokens (median: 11), with a long-tailed distribution that includes a small fraction of unusually long posts. While these statistics provide useful context regarding textual variability, comment length is not treated as a primary discriminative feature in subsequent modeling.
+
+Overall, the dataset exhibits sufficient scale, low missingness, and substantial user diversity, providing a reliable foundation for downstream analysis and user-level aggregation.
+
+\begin{table}[h]
+    \centering
+    \caption{Summary statistics of the collected dataset.}
+    \label{tab:dataset_stats}
+    \begin{tabular}{l r}
+        \hline
+        \textbf{Metric} & \textbf{Value} \\
+        \hline
+        Total records & 139,407 \\
+        Unique users & 99,370 \\
+        Total features & 279 \\
+        Missing values (total) & 46,103 \\
+        Missing values (\%) & 0.12\% \\
+        Mean tokens per comment & 16.77 \\
+        Median tokens per comment & 11 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+
+\subsubsection{Weak Label Confidence Distribution}
+\label{sec:eda_confidence}
+
+As ground-truth annotations distinguishing human- and AI-generated content are not
+available, we rely on a weak supervision signal in the form of an \textit{AI confidence}
+score produced by a state-of-the-art detection model. This score is interpreted as a
+probabilistic indicator of synthetic generation rather than a definitive label, and is
+used throughout the analysis with appropriate caution.
+
+Figure~\ref{fig:ai_confidence_dist} presents the empirical distribution of AI confidence scores across the full dataset. The distribution exhibits a pronounced bimodal structure. A substantial proportion of samples are assigned confidence values near zero, suggesting a large volume of content that is confidently classified as human-generated. Conversely, a sharp spike near confidence values close to one indicates a non-trivial subset of content that the detector identifies as highly likely to be AI-generated.
+Between these extremes, the distribution shows a broad intermediate region spanning approximately 0.1 to 0.7, corresponding to ambiguous or low-certainty  redictions. This region reflects inherent uncertainty in automated detection, as well as the possibility of hybrid or borderline cases where linguistic cues are insufficiently distinct. The long tail toward higher confidence values further suggests that highly confident AI detections are relatively rare but strongly concentrated.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\linewidth]{image/AI_confidence.png}
+    \caption{Distribution of AI confidence scores across the dataset. The distribution
+    exhibits strong mass at both low and high confidence values, with a broad intermediate
+    region reflecting ambiguous predictions.}
+    \label{fig:ai_confidence_dist}
+\end{figure}
+
+To better characterize this weak signal, we stratify samples into confidence-based subsets using thresholds of 0.7 and 0.9. These subsets enable analysis of whether higher-confidence samples exhibit more coherent behavioral, emotional, or representational structure, without assuming the detector provides ground-truth labels.
+
+Overall, the observed distribution motivates the use of confidence-aware filtering and weighting strategies in later stages of weak supervision, user-level aggregation, and hypothesis testing. By explicitly accounting for uncertainty in the AI confidence signal, we reduce the risk of over-interpreting noisy predictions while still leveraging the informational value of high-certainty cases.
+
+\subsubsection{User-Level Activity, Label Stability, and Stylistic Diversity}
+\label{sec:eda_user_stability}
+
+We jointly analyze user participation patterns and user-level label consistency to understand how repeated observations of the same individual contribute to more stable weak supervision signals. Figure~\ref{fig:user_bins} summarizes user participation by grouping commenters into activity bins (1, 2, 3, 4, 5--10, and $>10$ comments). The resulting distribution exhibits a highly skewed, long-tail structure: the majority of users contribute only a single comment, while a small subset of highly active users accounts for a disproportionate share of the total discourse. Consistent with prior observations in online discussion platforms, more than two-thirds of users appear only once, whereas fewer than 1\% contribute more than ten comments.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\linewidth]{image/user_bins.png}
+    \caption{User distribution across comment activity bins (1, 2, 3, 4, 5--10, and $>10$ comments).}
+    \label{fig:user_bins}
+\end{figure}
+
+To assess whether repeated user activity leads to more reliable weak labels, we examine label agreement across multiple comments authored by the same user. For users with exactly two comments, we compute the proportion of cases in which the two assigned labels agree versus disagree. Despite the inherent noise of weak supervision, more than 70\% of these users receive consistent labels, indicating that even minimal repetition already yields a measurable stabilizing effect compared to single-comment observations.
+
+\FloatBarrier
+
+We extend this analysis to users with more than two comments by computing a weighted proportion of the positive label across each user’s comment history, incorporating confidence scores when available. Figure~\ref{fig:user_label_dist} shows the resulting distribution. Rather than concentrating near ambiguous mid-range values, the distribution becomes increasingly polarized toward 0 or 1 as the number of comments per user grows. This indicates that additional observations consistently reinforce a dominant label, providing further evidence that user-level aggregation reduces noise and improves label stability.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.7\linewidth]{image/weighted_confidence.png}
+    \caption{Distribution of weighted proportions of \texttt{AI confidence} for users with more than two comments.}
+    \label{fig:user_label_dist}
+\end{figure}
+
+Finally, Figure~\ref{fig:top_users} visualizes label proportions for the most active commenters. These top users exhibit near-deterministic label distributions, with the vast majority of their comments assigned the same label. This extreme consistency reinforces the hypothesis that frequent contributors express stable behavioral or stylistic patterns that are highly informative for classification.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.8\linewidth]{image/top_commentor.png}
+    \caption{Label proportions for the most active users, showing near-complete dominance of a single label.}
+    \label{fig:top_users}
+\end{figure}
+
+Importantly, these empirical findings align with the feature-importance analysis of our classification model. While mean embedding features and clustering-based semantic dimensions capture the central topical tendencies of a user’s language, several of the most influential features correspond to \emph{style diversity}, operationalized as the standard deviation of embedding dimensions across a user’s comments. The prominence of embedding standard-deviation features indicates that \emph{how consistently or variably a user expresses themselves} is as informative as what they say on average. As repeated observations accumulate, stylistic variability becomes more reliably estimated, enabling these std-based features to unfold their discriminative power.
+
+Taken together, this analysis demonstrates that user-level aggregation not only stabilizes weak labels but also unlocks higher-order stylistic signals—particularly variance-based features—that contribute substantially to classification performance. This provides strong motivation for modeling users as aggregated entities rather than treating comments as independent samples.
+
+\FloatBarrier
+
+\subsubsection{Embedding Space Visualization}
+\label{sec:eda_embedding}
+
+Finally, we examine the latent geometric structure of textual representations prior to
+any supervised learning. The goal of this analysis is not to evaluate predictive
+performance, but to assess whether different embedding methods induce coherent and
+interpretable structure that may support downstream modeling and user-level aggregation.
+
+We consider three embedding strategies: MiniLM-L6-v2 sentence embeddings, TF--IDF
+representations reduced via Latent Semantic Analysis (LSA), and Empath\cite{fast2016empath}-based affective
+feature embeddings. Dimensionality reduction techniques (PCA and UMAP) are applied to
+project each embedding space into two dimensions for visualization.
+
+Figure~\ref{fig:embedding_comparison} presents the resulting projections. Each point
+corresponds to a single tweet and is colored by either confidence bins or rage intensity,
+enabling qualitative inspection of whether emotionally salient or high-confidence
+observations exhibit spatial coherence across embedding spaces.
+
+\begin{figure}[htbp]
+    \centering
+
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{image/minilm_clustering.png}
+        \caption{MiniLM-L6-v2 embeddings}
+        \label{fig:emb_minilm}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{image/tfidf_clustering.png}
+        \caption{TF--IDF (LSA) embeddings}
+        \label{fig:emb_tfidf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{image/empath_clustering.png}
+        \caption{Empath embeddings}
+        \label{fig:emb_empath}
+    \end{subfigure}
+
+    \caption{Two-dimensional visualization of text embedding spaces.
+    (a) MiniLM-L6-v2 embeddings exhibit smooth, continuous semantic structure.
+    (b) TF--IDF embeddings form compact clusters driven by lexical similarity.
+    (c) Empath embeddings reflect predefined affective category separations.}
+    \label{fig:embedding_comparison}
+\end{figure}
+
+To further probe the structure of each embedding space, we conduct an auxiliary
+unsupervised clustering analysis across multiple confidence thresholds. This step
+serves as a diagnostic tool to understand how each representation organizes the data
+in the absence of supervision, rather than as a measure of clustering quality or
+label alignment.
+
+Table~\ref{tab:clustering_diag} summarizes the clustering diagnostics for all embedding
+types. Metrics such as ARI, silhouette score, and confusion matrices are reported for
+completeness but are not used as selection criteria at this stage.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Diagnostic clustering results across embedding types and confidence thresholds.}
+    \label{tab:clustering_diag}
+    \begin{tabular}{l l c c c c}
+        \hline
+        Dataset & Embedding & $n$ & ARI & Silhouette & Accuracy \\
+        \hline
+        Full Data & MiniLM & 6970 & -0.006 & 0.040 & 0.538 \\
+        Full Data & TF-IDF  & 6970 & -0.045 & 0.530 & 0.639 \\
+        Full Data & Empath  & 6970 & -0.046 & 0.740 & 0.637 \\
+        Conf $\geq$ 0.7 & MiniLM & 5449 & 0.008 & 0.030 & 0.547 \\
+        Conf $\geq$ 0.7 & TF-IDF & 5449 & -0.025 & 0.500 & 0.679 \\
+        Conf $\geq$ 0.7 & Empath & 5449 & -0.028 & 0.730 & 0.677 \\
+        Conf $\geq$ 0.9 & MiniLM & 2980 & 0.000 & 0.027 & 0.514 \\
+        Conf $\geq$ 0.9 & TF-IDF & 2980 & 0.006 & 0.081 & 0.566 \\
+        Conf $\geq$ 0.9 & Empath & 2980 & -0.005 & 0.619 & 0.581 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Across datasets and confidence levels, TF--IDF and Empath embeddings tend to produce
+visually compact clusters driven primarily by lexical frequency or predefined affective
+categories, resulting in rigid partitions that obscure gradual behavioral variation.
+In contrast, MiniLM embeddings consistently exhibit smoother, more continuous structure,
+with transitions aligned to rage intensity and confidence levels rather than hard
+cluster boundaries.
+
+This diffuse yet semantically organized geometry is more suitable for downstream
+probabilistic modeling and user-level feature aggregation, where nuanced behavioral
+signals are preferred over discrete topic separation. Based on this qualitative
+structural assessment, MiniLM-L6-v2 embeddings are selected as the primary textual
+representation for subsequent experiments.
+
+\FloatBarrier
+
+\subsubsection{Summary of EDA Findings}
+\label{sec:eda_summary}
+
+In summary, the exploratory analysis yields several key insights that guide subsequent modeling decisions. First, the dataset exhibits substantial scale, low overall missingness, and high user diversity, supporting reliable statistical analysis and aggregation. Second, the weak AI confidence signal displays a strongly bimodal distribution with a wide region of uncertainty, underscoring the need for confidence-aware interpretation rather than hard label assignment.
+
+Third, user participation follows a highly skewed, long-tail pattern, with most users contributing a single comment and a small fraction of highly active users accounting for a disproportionate share of content. Importantly, repeated observations of the same user lead to markedly increased label consistency: even users with only two comments show substantial agreement, while highly active users exhibit near-deterministic label distributions. These findings provide empirical evidence that user-level aggregation stabilizes weak supervision signals.
+
+Fourth, feature-level analysis reveals that stylistic diversity—captured through variance and standard-deviation statistics over embedding dimensions—plays a critical role alongside mean-based semantic representations. This indicates that how consistently users express themselves over time is as informative as their average linguistic content.
+
+Finally, embedding space visualizations demonstrate that different textual representations induce qualitatively distinct geometric structures. Among the evaluated methods, MiniLM-L6-v2 embeddings yield smooth, continuous semantic organization well-suited for probabilistic modeling and aggregation, motivating their use in subsequent experiments.
+
+Collectively, these findings justify modeling users as aggregated behavioral entities rather than independent comments, incorporating uncertainty-aware weak supervision, and leveraging both central tendency and stylistic variability in representation learning.
+
+
+
+\section{Experiment}
+
+This section describes the model architecture, training strategy, and feature construction used in our bot--human classification pipeline. The overall framework follows a semi-supervised paradigm, where a strong transformer-based detector provides pseudo-labels for training a scalable classifier.
+
+\subsection{Pseudo-Label Generation using a SOTA Detector}
+
+We employ RoBERTa-MPU as the primary source of pseudo-labels. RoBERTa-MPU is a transformer-based detector trained under a Multiscale Positive--Unlabeled (MPU) learning framework, which is specifically designed for short-text scenarios where machine-generated content closely resembles human writing.
+
+The model reports an accuracy of 91.4\% on the TweepFake benchmark, making it a suitable ``Teacher'' model for weak supervision. Given an input text, RoBERTa-MPU outputs both a class prediction and an associated confidence score.
+
+To reduce label noise, only samples with prediction confidence exceeding a predefined threshold $\tau$ are retained as pseudo-labeled data. We experiment with multiple thresholds ($\tau \in \{0.7, 0.85, 0.9, 0.95, 0.975, 0.99\}$) to study the effect of label quality on downstream performance.
+
+
+\subsection{Scalable Student Model}
+\label{sec:scalablemodel}
+The final classifier is implemented using XGBoost and trained on the pseudo-labeled data. A semi-supervised learning strategy is adopted, where samples predicted with high confidence by the RoBERTa-MPU teacher (confidence $> 0.99$) are treated as ground truth.
+
+XGBoost is selected over fully transformer-based architectures for three primary reasons. First, it effectively handles heterogeneous tabular features, including lexical statistics, embedding-derived measures, and user-level aggregates. Second, it enables fast inference, which is essential for processing the remaining approximately 80,000 unlabeled samples. Third, it provides strong interpretability through feature attribution methods such as SHAP.
+
+Unless otherwise stated, the reported results correspond to the model trained on the strictest confidence subset ($\tau = 0.99$), which empirically yields the best generalization performance.
+
+\subsection{User-Level Aggregation}
+
+Beyond single-comment classification, we evaluate user-level prediction by aggregating features across multiple comments from the same user. Aggregation is performed using simple statistics such as the mean and variance of selected features.
+
+We enforce a minimum activity threshold (at least 3 or 5 comments per user) to ensure reliable behavioral signals. This shift from comment-level to user-level analysis allows the model to exploit behavioral consistency, which is a known characteristic of automated accounts.
+
+
+\section{Results}
+
+This section reports quantitative evaluation results, including ablation studies on pseudo-label confidence, confusion matrix analysis, ROC characteristics, and feature importance.
+
+\subsection{Effect of Pseudo-Label Confidence}
+
+Table~\ref{tab:confidence_ablation} summarizes model performance when trained on pseudo-labeled datasets filtered by different confidence thresholds.
+
+\begin{table}[ht]
+\centering
+\caption{Effect of Teacher Confidence on XGBoost Performance}
+\label{tab:confidence_ablation}
+\begin{tabular}{lcccccc}
+\hline
+Confidence & Samples & Accuracy & Precision & Recall & F1 & ROC-AUC \\
+\hline
+Full Data  & 139,407 & 0.771 & 0.620 & 0.576 & 0.597 & 0.779 \\
+0.70 & 108,982 & 0.811 & 0.703 & 0.623 & 0.661 & 0.818 \\
+0.85 & 76,177  & 0.824 & 0.802 & 0.673 & 0.732 & 0.844 \\
+0.90 & 59,606  & 0.818 & 0.828 & 0.723 & 0.772 & 0.862 \\
+0.95 & 40,223  & 0.808 & 0.860 & 0.793 & 0.825 & 0.873 \\
+0.975 & 32,734 & 0.823 & 0.892 & 0.824 & 0.857 & 0.885 \\
+0.99 & 26,992 & \textbf{0.827} & \textbf{0.880} & \textbf{0.869} & \textbf{0.875} & \textbf{0.900} \\
+\hline
+\end{tabular}
+\end{table}
+
+The results show a monotonic improvement in ROC-AUC as low-confidence samples are removed. This confirms the weak supervision hypothesis: a more consistent and confident teacher produces a better student model.
+
+\subsection{Confusion Matrix Analysis}
+
+Figure~\ref{fig:confusion_conf099} shows the confusion matrix for the model trained with confidence threshold $\tau = 0.99$.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.55\linewidth]{result/confusion_mtr.png}
+    \caption{Confusion matrix for the XGBoost model trained with confidence $>0.99$.}
+    \label{fig:confusion_conf099}
+\end{figure}
+
+The model achieves a precision of 0.880 and a recall of 0.869. This behavior indicates a conservative classifier that minimizes false positives, which is desirable in political discourse analysis where falsely labeling humans as bots is particularly harmful.
+
+\subsection{ROC Curve and Threshold Stability}
+
+Figure~\ref{fig:roc_conf099} presents the ROC curve for the final model, achieving an AUC of 0.8998.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.55\linewidth]{result/ROC.png}
+    \caption{ROC curve for the XGBoost model trained on strict confidence threshold.}
+    \label{fig:roc_conf099}
+\end{figure}
+
+\FloatBarrier
+
+
+Additionally, Figure~\ref{fig:auc_vs_confidence} illustrates the relationship between pseudo-label confidence and ROC-AUC. Performance improves steadily as the confidence threshold increases, supporting the claim that ambiguous samples introduce noise rather than useful signal.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.55\linewidth]{result/AUC_over_conf.png}
+    \caption{ROC--AUC of the XGBoost model under varying pseudo-label confidence thresholds.}
+    \label{fig:auc_vs_confidence}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{User-Level Performance}
+\label{sec:userlevelperformance}
+Aggregating predictions at the user level substantially improves detection reliability. While single-comment classification achieves an ROC-AUC of approximately 0.90 at the highest confidence level, aggregating features from multiple comments per user increases performance to an ROC-AUC of 0.95 when a minimum of five comments is available.
+
+However, the confidence threshold used during pseudo-label filtering has a strong effect on user-level stability. Very strict thresholds significantly reduce the number of available samples, resulting in unreliable user representations and unstable performance estimates due to data sparsity. In contrast, overly permissive thresholds introduce noisy labels, which degrade the quality of aggregated behavioral features.
+
+Through empirical evaluation, we find that intermediate confidence filtering provides the best trade-off between label reliability and data volume. Under this setting, user-level aggregation consistently outperforms single-comment classification, demonstrating that automated accounts exhibit stable behavioral signatures that are difficult to detect from isolated messages but become evident when historical context is available.
+
+\FloatBarrier
+
+\section{Hypothesis testing}
+
+In the following hypothesis tests, Rage-bait Index(RBI) serves as the primary dependent variable for quantifying emotional volatility and evaluating the role of synthetic actors in shaping political discourse.
+
+
+% \textbf{H1: Remember to use affirmative clauses, just like in the docs}
+
+% \section{Hypothesis Testing}
+
+\subsection*{H1: AI-GENERATED CONTENT MAINTAINS A NEUTRAL EMOTIONAL PROFILE}
+
+The objective of this study was to examine the inherent emotional characteristics of synthetic content by analyzing the relationship between AI classification confidence and the Rage-Bait Index (RBI). To evaluate this, a Pearson correlation analysis was conducted across the entire dataset to quantify the linear relationship between these two variables. Furthermore, to distinguish the behavioral patterns of ``definitive'' synthetic agents versus human authors, the study compared the mean RBI scores within high-confidence subsets (Confidence $>$ 0.99).
+
+The empirical findings are consistent with the directional expectation of the hypothesis but lack statistical strength. At the dataset level, the Pearson correlation coefficient between AI confidence and RBI is negligible and slightly negative ($r = -0.027$), indicating that higher AI confidence scores do not correspond with increased emotional volatility. While marginal fluctuations in toxicity exist within specific clusters, the results demonstrate that synthetic content predominantly gravitates toward a neutral baseline, often exhibiting lower rage-related toxicity than human-authored equivalents.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{hypothesis_testing/H1.png}
+    \caption{RBI distribution for human and bot-generated content.}
+    \label{fig:h1}
+\end{figure}
+
+\subsection*{H2: SYNTHETIC COMMENTS MIMIC EXISTING EMOTIONAL HUMAN INTERACTIONS}
+
+To assess whether AI-generated comments preserve existing emotional dynamics within reply chains, the study quantified Emotional Variance. The variance of RBI scores was compared between discussion threads initiated by bots and those initiated by humans. In this context, variance reflects the degree of emotional heterogeneity across reply chains.
+
+The empirical results support the hypothesis. A Welch’s t-test revealed no statistically significant difference in the emotional volatility of replies triggered by bots versus humans ($p = 0.287$). These findings suggest that AI agents predominantly maintain the pre-existing emotional temperature of discussion rather than amplifying or dampening it.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{hypothesis_testing/H2.png}
+    \caption{Trigger effect: emotional variance of reply chains for human and bot root comments.}
+    \label{fig:h2}
+\end{figure}
+
+\subsection*{H3: THE BEHAVIOR OF AI BOTS REMAINS CONSISTENT REGARDLESS OF THE POLITICAL ORIENTATION OF THE HOST ACCOUNT}
+
+The analysis distinguishes host accounts by political orientation (left-leaning, right-leaning, neutral). To test whether AI behavior differs across political environments, a two-way ANOVA is conducted with political orientation and commenter type (human versus bot) as independent variables and RBI as the dependent variable.
+
+Results indicate that while human commentators exhibit meaningful variance across political orientations, bot behavior remains comparatively stable and less sensitive to ideological context. This suggests that AI participation is structurally consistent across political environments, further reinforcing the conclusion that AI agents are not inherently polarizing.
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{hypothesis_testing/H3.png}
+    \caption{Mean RBI by political orientation and commenter type.}
+    \label{fig:h3}
+\end{figure}
+
+\subsection*{H4: TOP ``RAGE-BAITERS'' ARE DISPROPORTIONATELY BOTS}
+
+To evaluate whether AI-generated accounts are overrepresented among the most toxic actors in the system, the study examined the distribution of bot accounts across the extreme tails of the Rage-Bait Index (RBI) distribution. Users were ranked by their mean RBI scores and binned into the Top 1\%, 5\%, 10\%, 25\%, and 50\% most toxic groups. The proportion of bot accounts within each bin was then compared against the global bot baseline of 29.5\%.
+
+The empirical findings strongly support the hypothesis. Figure 12 shows an analysis of the presence of bots among the top rage$-$baiters using AI$-$confidence threshold ($>$0.75). Within the 1\% most toxic users ($n = 993$), {38.9\%} were identified as bots, representing a {1.3$\times$ enrichment factor} relative to the baseline. At the Top 5\% level, bots comprise 33.1\% of users, while at the Top 10\%, Top 25\%, and Top 50\% levels, the proportion falls below the baseline. These results indicate that although AI does not increase emotional volatility on average, it becomes disproportionately influential at the highest levels of toxicity. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{hypothesis_testing/H4.png}
+    \caption{Bot concentration among top rage-baiting accounts across toxicity thresholds.}
+    \label{fig:H4}
+\end{figure}
+
+\section{Application \& Demonstration}
+
+
+To operationalize the analytical findings presented in Sections 4 through 6, we developed a web-based, real-time dashboard entitled the ``AI Slop Detector.'' This application serves two primary functions: (1) it provides a macroscopic visualization of the affective landscape of political discourse, allowing researchers to observe the geometric relationship between toxicity, sentiment, and the proposed Rage-Bait Index (RBI); and (2) it functions as a transparency tool, enabling users to query specific accounts or text segments to assess their likelihood of being synthetic or emotionally manipulative.
+
+
+The system architecture decouples the computationally intensive Natural Language Processing (NLP) pipeline---described in Section \ref{sec:workwithdata}---from the interactive frontend. Pre-computed embeddings and affective scores are served via a \textit{Next.js} framework, utilizing \textit{WebGL} (via Three.js) to render high-dimensional data points in real-time. This separation of concerns allows for the fluid exploration of the dataset comprising $N=181,076$ comments without latency, facilitating the identification of clusters corresponding to ``slop'' behavior.
+
+
+\subsection{Multidimensional Affective Visualization}
+
+
+A core contribution of this interface is the interactive 3D scatter plot (Figure 13), which maps the embedding space of political discourse into interpretable dimensions. Unlike standard Principal Component Analysis (PCA) projections which may obscure semantic meaning, this visualization explicitly maps the axes to the affective variables defined in Equation (1):
+
+
+\begin{itemize}
+
+    \item \textit{X-axis (Horizontal):} The aggregate Toxicity Score, derived from the probability sum of hate speech and offensive language.
+
+    \item \textit{Y-axis (Vertical):} The Rage-Bait Index (RBI), capturing the intersection of high-arousal signals and sentiment neutrality.
+
+    \item \textit{Z-axis (Depth):} Sentiment polarity, ranging from $-1$ (Negative) to $+1$ (Positive).
+
+\end{itemize}
+
+
+\begin{figure}[h]
+
+    \centering
+
+    \includegraphics[width=1.0\linewidth]{image/app_screens/main_stats.png}
+
+    \caption{The AI Slop Detector Dashboard. The central 3D visualization plots comments along Toxicity (x), Rage-Bait Index (y), and Sentiment (z) axes. Color coding indicates the dominant affective classification (e.g., Red for Hate Speech, Green for Positive). This view allows analysts to visually identify the ``uncanny valley'' of AI slop: clusters of points with neutral sentiment (z $\approx$ 0) but high Rage-Bait scores (y $>$ 0.7).}
+
+    \label{fig:dashboard_main}
+
+\end{figure}
+
+
+This geometric arrangement allows for the visual verification of Hypothesis 1. Human-generated toxicity typically manifests as a correlation between high toxicity and highly negative sentiment (blue/red clusters in the lower quadrants). In contrast, AI-generated ``slop'' often occupies a distinct spatial region characterized by low-magnitude sentiment yet elevated RBI scores, visually confirming the ``masked'' toxicity discussed in Section \ref{sec:background_affective}.
+
+
+\subsection{User-Level Behavioral Profiling}
+
+Building on the findings in Section \ref{sec:userlevelperformance}, which demonstrated that aggregating features at the user level significantly improves classification performance ($AUC = 0.95$), the application includes a dedicated User Analysis module (Figure \ref{fig:user_stats}). This view moves beyond individual comment classification to profile the behavioral stability of actors within the network.
+
+
+\begin{figure}[h]
+
+    \centering
+
+    \includegraphics[width=1.0\linewidth]{image/app_screens/user_stats.png}
+
+    \caption{User Analysis View implementing the user-level aggregation strategy. The interface aggregates historical activity to compute mean Hate Rates and Offensive Rates per user. The system automatically flags accounts exceeding a toxicity threshold (Status: FLAGGED) or those exhibiting high-frequency automated behaviors, facilitating the identification of ``rage-bait'' actors described in Hypothesis 4.}
+
+    \label{fig:user_stats}
+
+\end{figure}
+
+
+The system computes a rolling average of the \textit{Hate Rate} and \textit{Offensive Rate} for each unique user $u_i$. Based on the thresholding logic defined in the experimental setup, users are assigned a status label:
+
+\begin{itemize}
+
+    \item \textit{NORMAL:} Users with toxicity metrics below the population mean.
+
+    \item \textit{MONITOR:} Users exhibiting elevated toxicity ($>30\%$) or anomalous interaction patterns (e.g., high frequency of mentions to automated agents like @grok).
+
+    \item \textit{FLAGGED:} Users with a confirmed history of hate speech or high probability of synthetic generation.
+
+\end{itemize}
+
+This tabular representation validates the efficacy of the aggregation strategy, identifying actors who may appear benign in single instances but reveal toxic patterns over time.
+
+
+\subsection{Real-Time Deterministic Analysis}
+
+
+To demonstrate the ``Student Model'' described in Section \ref{sec:scalablemodel}, the platform includes a deterministic Text Analyzer (Figure \ref{fig:text_analyzer}). This module allows for the real-time decomposition of an arbitrary input text $T$ into its constituent affective and stylistic features.
+
+
+\begin{figure}[h]
+
+    \centering
+
+    \includegraphics[width=1.0\linewidth]{image/app_screens/text_analyser.png}
+
+    \caption{Real-time Text Analyzer demonstrating the inference pipeline. The tool decomposes input text into probabilistic scores for Hate Speech, Offensiveness, and AI-Generation. It also calculates the composite Rage-Bait Index (RBI) in real-time, illustrating how neutral language can still register as high-RBI content if specific stylistic markers (e.g., capitalization, formal connectors) are present.}
+
+    \label{fig:text_analyzer}
+
+\end{figure}
+
+
+The analyzer visualizes the contribution of specific features---such as capitalization density ($N_{caps}$), emoji usage, and semantic formality---to the final AI probability score. By exposing the internal logic of the classifier, including the specific weights assigned to ``slop'' indicators (e.g., the presence of formal connectors like ``delve into'' or ``utilize'' ), this tool serves to demystify the detection process. It provides immediate feedback on how subtle changes in phrasing can shift a comment from being classified as ``neutral human discourse'' to ``synthetic rage-bait,'' thereby offering a practical demonstration of the feature engineering described in Section \ref{sec:featureengineering}. 
+
+\subsection{Data Pipeline Transparency}
+
+Finally, to ensure reproducibility and transparency regarding the data collection constraints discussed in Section \ref{sec:datacoll}, the application exposes the ingestion pipeline via a console view (Figure \ref{fig:data_pipeline}). This interface logs the real-time status of the multi-stage NLP extraction process, including sentiment analysis computation and LSA dimension reduction.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1.0\linewidth]{image/app_screens/scraper_demo.png}
+    \caption{Data Pipeline Console. This view visualizes the background ingestion processes, confirming the successful parsing of 181,076 rows and the extraction of 62 Latent Semantic Analysis (LSA) dimensions. It ensures transparency regarding the volume of data loaded and the specific NLP models currently active in the inference loop.}
+    \label{fig:data_pipeline}
+\end{figure}
+
+By visualizing the pipeline steps---from raw CSV parsing to the calculation of the \textit{Empath} features (aggression, politics, violence)---the dashboard emphasizes the scientific rigor underpinning the visual frontend. It confirms that the displayed statistics are derived from the exact feature set and model architecture detailed in the experimental sections of this report.
+
+\section{Disclaimer}
+
+This study is conducted for academic and research purposes only. All analyses are based on publicly available data collected from the X (formerly Twitter) platform in accordance with platform access constraints and rate limits. No private or deleted content is included.
+
+The classification of accounts as human or AI-generated relies on weak supervision using probabilistic pseudo-labels produced by an automated detection model. These labels do not constitute verified ground truth, and all reported results should be interpreted as statistical tendencies rather than definitive judgments about individual users or accounts.
+
+The Rage-Bait Index and related affective measures are designed as analytical constructs to study aggregate emotional patterns in online discourse. They do not represent moral, psychological, or political evaluations of individuals. High scores indicate elevated signals of emotional intensity or toxicity as detected by automated models, which may be affected by context, irony, sarcasm, or cultural factors. This work does not advocate content moderation, censorship, or punitive action against any group or individual. Instead, it aims to support transparency and informed decision-making by highlighting structural patterns in large-scale political discussions. Any potential application derived from this research should be used responsibly, with appropriate safeguards against misuse, misinterpretation, or discriminatory impact.
+
+Finally, we acknowledge that automated models for sentiment, toxicity, and AI detection are imperfect and may exhibit biases. Ongoing validation, refinement, and human oversight are essential when deploying such systems in real-world settings.
+
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
+
