@@ -1,0 +1,60 @@
+flowchart TD
+    subgraph SRC["1. Data sources"]
+        X["X (Twitter)<br/>posts of the last 3 days + replies"]
+        SEED["Seed dataset (Oct 2025)<br/>HF: ronanhansel/data-ai-slop-detector"]
+    end
+
+    subgraph ING["2. Collection (daily, scheduled)"]
+        CR["crawler.py<br/>twscrape, incremental, polite delays"]
+        RAW[("raw/YYYY-MM-DD/*.json")]
+        IN["ingest.py<br/>dedup by tweet id, text features"]
+    end
+
+    subgraph STORE["3. Storage: SQLite webmining.db"]
+        T[("tweets, mentions,<br/>text_features")]
+        SC[("scores")]
+        SNAP[("daily_metrics, user_metrics,<br/>community_metrics, influencer_opinion")]
+        WL[("watchlist, watchlist_votes,<br/>watchlist_log")]
+    end
+
+    subgraph ANA["4. Analysis"]
+        SCO["scoring.py<br/>AI detector + RoBERTa sentiment"]
+        LA["linkanalysis.py<br/>PageRank, HITS, Louvain,<br/>betweenness, AI-score propagation"]
+        OP["opinion.py<br/>hype / defaming lift per thread owner"]
+        SN["snapshot.py<br/>one snapshot per day"]
+    end
+
+    subgraph REV["5. Warning list (human in the loop)"]
+        CAND["watchlist.refresh_candidates()<br/>AI-like AND hostile in >= 3 snapshots"]
+        VOTE["Reviewers vote confirm / reject<br/>>= 2 independent votes"]
+        PUB["Confirmed accounts<br/>+ evidence comments"]
+        DEL["Delist / appeal"]
+    end
+
+    subgraph OUT["6. Outputs"]
+        DASH["Streamlit dashboard<br/>Overview, Link analysis, Communities,<br/>Opinion spam, Suspicious, Pipeline,<br/>Warning list (public), Review (admin)"]
+        JSON["warning_list.json<br/>(export)"]
+        REP["reports/ (LaTeX report, figures)"]
+    end
+
+    X --> CR --> RAW --> IN
+    SEED --> IN
+    IN --> T
+    T --> SCO --> SC
+    T --> LA
+    SC --> LA
+    SC --> OP
+    LA --> SN
+    OP --> SN
+    SN --> SNAP
+    SNAP --> CAND --> WL
+    WL --> VOTE --> WL
+    WL --> PUB
+    PUB --> DEL --> WL
+    SNAP --> DASH
+    WL --> DASH
+    PUB --> JSON
+    SNAP --> REP
+
+    SCHED(["Scheduler: run_daily.py<br/>crawl, ingest, score, snapshot, flag"]) -.-> CR
+    SCHED -.-> CAND

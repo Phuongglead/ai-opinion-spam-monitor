@@ -5,6 +5,8 @@ and opinion mining, and publishes a human-reviewed warning list.
 
 ## Full system
 
+Images: [system.png](system.png), [watchlist_lifecycle.png](watchlist_lifecycle.png). Sources: `system.mmd`, `watchlist_lifecycle.mmd`.
+
 ```mermaid
 flowchart TD
     subgraph SRC["1. Data sources"]

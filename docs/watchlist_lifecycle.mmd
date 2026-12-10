@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> candidate: flagged by pipeline
+    candidate --> confirmed: >= 2 confirm votes, no reject
+    candidate --> rejected: >= 2 reject votes, no confirm
+    candidate --> candidate: split votes (a third reviewer decides)
+    confirmed --> delisted: appeal, mistake, account gone
+    rejected --> [*]
+    delisted --> [*]
