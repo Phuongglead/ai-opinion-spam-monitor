@@ -12,7 +12,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from . import config, ingest, scoring, snapshot, storage
+from . import config, ingest, scoring, snapshot, storage, watchlist
 
 
 class Logger:
@@ -58,6 +58,7 @@ def run(args, log):
                 snapshot.snapshot(con, day, betweenness_k=args.betweenness if i == len(days) - 1 else 0,
                                   log=log)
             as_of = days[-1]
+            log(f"warning list: {watchlist.refresh_candidates(con)} new candidates")
         else:
             if not args.skip_crawl:
                 from . import crawler
@@ -73,6 +74,7 @@ def run(args, log):
             con.commit()
             as_of = args.as_of or datetime.now(timezone.utc).date().isoformat()
             snapshot.snapshot(con, as_of, betweenness_k=args.betweenness, log=log)
+            log(f"warning list: {watchlist.refresh_candidates(con)} new candidates")
     except Exception as e:
         status, msg = "failed", repr(e)
         log(f"FAILED: {e!r}")

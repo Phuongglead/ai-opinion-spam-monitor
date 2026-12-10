@@ -28,6 +28,10 @@ IT4868E Web Mining capstone (Link Analysis + Opinion Mining, hybrid method/syste
 | `annotation.py` | export 200 accounts for manual labelling, compute kappa + model quality |
 | `dashboard.py` | monitoring UI |
 
+Full system diagram, warning-list workflow and safeguards: [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md).
+
+| `watchlist.py` | warning list of confirmed bot rage-baiters: auto-flag, human votes, delisting, export |
+
 ## Setup
 
 ```bash

@@ -46,6 +46,24 @@ CREATE TABLE IF NOT EXISTS scores (
     scored_at       TEXT
 );
 
+-- Warning list: accounts are auto-flagged as 'candidate', and become 'confirmed' only after human review.
+CREATE TABLE IF NOT EXISTS watchlist (
+    user TEXT PRIMARY KEY,              -- lower-case handle
+    status TEXT NOT NULL,               -- candidate | confirmed | rejected | delisted
+    first_flagged TEXT, last_flagged TEXT, n_snapshots INTEGER,
+    ai_mean REAL, neg_ratio REAL, n_scored INTEGER,
+    confirmed_at TEXT, delisted_at TEXT, delist_reason TEXT
+);
+CREATE TABLE IF NOT EXISTS watchlist_votes (
+    user TEXT, reviewer TEXT, verdict TEXT NOT NULL,   -- confirm | reject
+    note TEXT, voted_at TEXT,
+    PRIMARY KEY (user, reviewer)
+);
+CREATE TABLE IF NOT EXISTS watchlist_log (             -- append-only audit trail
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT, user TEXT, action TEXT, actor TEXT, detail TEXT
+);
+
 CREATE TABLE IF NOT EXISTS runs (
     run_id      INTEGER PRIMARY KEY AUTOINCREMENT,
     started_at  TEXT, finished_at TEXT,

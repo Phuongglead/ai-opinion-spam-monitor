@@ -28,3 +28,11 @@ AI_THRESHOLD = 0.5
 MIN_USER_COMMENTS = 3
 
 PAGERANK_DAMPING = 0.85
+
+# Warning list (see watchlist.py): an account is flagged as a candidate only if, in at least
+# WATCH_MIN_SNAPSHOTS daily snapshots, it had enough scored comments, an AI-like score and a hostile tone.
+WATCH_MIN_COMMENTS = 5
+WATCH_MIN_AI = 0.8
+WATCH_MIN_NEG = 0.6
+WATCH_MIN_SNAPSHOTS = 3
+WATCH_MIN_VOTES = 2          # independent reviewers needed to confirm or reject

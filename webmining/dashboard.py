@@ -1,5 +1,6 @@
 """Monitoring dashboard.   streamlit run webmining/dashboard.py"""
 import json
+import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -11,7 +12,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from webmining import config, privacy  # noqa: E402
+from webmining import config, privacy, storage, watchlist  # noqa: E402
 
 st.set_page_config(page_title="AI opinion-spam monitor", layout="wide")
 
@@ -30,6 +31,7 @@ if not config.DB_PATH.exists():
     st.error("No database yet. Run: python -m webmining.run_daily --replay 2026-10-01 2026-10-27")
     st.stop()
 
+storage.connect().close()  # make sure the warning-list tables exist in older databases
 days = q("SELECT as_of FROM daily_metrics ORDER BY as_of").as_of.tolist()
 if not days:
     st.warning("No snapshots yet — run the pipeline first.")
@@ -48,7 +50,8 @@ if last is not None:
 m = q("SELECT * FROM daily_metrics WHERE as_of = ?", (as_of,)).iloc[0]
 dm = q("SELECT * FROM daily_metrics ORDER BY as_of")
 
-tabs = st.tabs(["Overview", "Link analysis", "Communities", "Opinion spam", "Suspicious accounts", "Pipeline"])
+tabs = st.tabs(["Overview", "Link analysis", "Communities", "Opinion spam", "Suspicious accounts", "Pipeline",
+                "Warning list", "Review (admin)"])
 
 # ------------------------------------------------------------------ overview
 with tabs[0]:
@@ -171,3 +174,69 @@ with tabs[5]:
     st.subheader("Data sources")
     st.dataframe(q("SELECT source, COUNT(*) tweets, MIN(created_at) first, MAX(created_at) last FROM tweets GROUP BY source"),
                  hide_index=True)
+
+# ------------------------------------------------------------------ warning list (public)
+PUBLIC_HANDLES = os.environ.get("WATCHLIST_PUBLIC_HANDLES") == "1"   # off: confirmed accounts are pseudonymised
+
+with tabs[6]:
+    st.subheader("Warning list: accounts confirmed as bot-like rage-baiters")
+    st.caption("Each account was flagged by the detector (AI-like text and a hostile tone across several "
+               "snapshots) and then confirmed by independent human reviewers. Scores are probabilities, not "
+               "proof of identity or intent. To request a review or removal, contact the maintainers.")
+    wl = watchlist.public_list(db())
+    if not wl:
+        st.info("No confirmed accounts yet. Candidates appear in the Review tab.")
+    label = (lambda u: "@" + u) if PUBLIC_HANDLES else privacy.pseudonym
+    st.dataframe(pd.DataFrame([{"account": label(w["user"]), "listed since": w["confirmed_at"][:10],
+                                "AI-like score": round(w["ai_mean"], 2), "negative share": round(w["neg_ratio"], 2),
+                                "comments": w["n_comments"]} for w in wl]), hide_index=True, width="stretch")
+    for w in wl:
+        with st.expander(f"Evidence: {label(w['user'])}"):
+            for e in w["evidence"]:
+                st.markdown(f"**{e['created_at'][:10]}**, reply in {e['thread_owner']}'s thread, "
+                            f"AI score {e['ai_confidence']:.2f}")
+                st.text(e["text"])
+    if wl:
+        st.download_button("Download list (JSON)", json.dumps(wl, indent=2, ensure_ascii=False),
+                           "warning_list.json", "application/json")
+
+# ------------------------------------------------------------------ review queue (admin)
+with tabs[7]:
+    admin_pw = os.environ.get("WATCHLIST_ADMIN_PASSWORD")
+    if not admin_pw:
+        st.info("Reviewing is disabled. Start the dashboard with WATCHLIST_ADMIN_PASSWORD set to enable it.")
+    elif st.text_input("Admin password", type="password") != admin_pw:
+        st.caption("Enter the admin password to review candidates.")
+    else:
+        reviewer = st.text_input("Your name (recorded with each vote)")
+        queue = q("""SELECT user, status, n_snapshots, ai_mean, neg_ratio, n_scored FROM watchlist
+                     WHERE status IN ('candidate', 'confirmed') ORDER BY status, ai_mean * neg_ratio DESC""")
+        st.dataframe(queue, hide_index=True, width="stretch")
+        if len(queue):
+            who = st.selectbox("Account to review", queue.user.tolist())
+            votes = q("SELECT reviewer, verdict, note, voted_at FROM watchlist_votes WHERE user = ?", (who,))
+            st.write(f"Votes so far (need {config.WATCH_MIN_VOTES} agreeing):")
+            st.dataframe(votes, hide_index=True)
+            ev = q("""SELECT t.created_at, t.influencer, t.content, s.ai_confidence, s.sentiment_label, t.link
+                      FROM tweets t LEFT JOIN scores s USING(tweet_id)
+                      WHERE lower(t.author) = ? AND t.level > 0 ORDER BY t.created_at DESC LIMIT 20""", (who,))
+            st.dataframe(ev, hide_index=True, width="stretch", column_config={"link": st.column_config.LinkColumn()})
+            note = st.text_input("Note (why)")
+            b1, b2, b3 = st.columns(3)
+            wcon = storage.connect()
+            try:
+                if reviewer:
+                    if b1.button("Confirm as bot rage-baiter"):
+                        st.success(f"status: {watchlist.vote(wcon, who, reviewer, 'confirm', note)}"); st.cache_data.clear()
+                    if b2.button("Reject (not a bot / not rage-bait)"):
+                        st.success(f"status: {watchlist.vote(wcon, who, reviewer, 'reject', note)}"); st.cache_data.clear()
+                    if b3.button("Delist"):
+                        watchlist.delist(wcon, who, reviewer, note or "no reason given")
+                        st.success("delisted"); st.cache_data.clear()
+                else:
+                    st.caption("Enter your name to vote.")
+            finally:
+                wcon.close()
+        st.subheader("Audit log")
+        st.dataframe(q("SELECT ts, user, action, actor, detail FROM watchlist_log ORDER BY id DESC LIMIT 100"),
+                     hide_index=True, width="stretch")
