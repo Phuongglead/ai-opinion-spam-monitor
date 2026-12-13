@@ -1,19 +1,20 @@
-\documentclass[12pt,a4paper]{article}
+\documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
-\usepackage[margin=1in]{geometry}
+\usepackage[margin=0.9in]{geometry}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{float}
 \usepackage{hyperref}
-\usepackage{caption}
+\usepackage[font=small]{caption}
 \usepackage{float}
 \usepackage{enumitem}
 \usepackage{indentfirst}
 \usepackage{placeins}
 \usepackage{tabularx}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.5em}
+\setlength{\parskip}{0.4em}
+\linespread{0.95}
 \usepackage{placeins}
 \usepackage{graphicx}
 \usepackage{subcaption}
@@ -60,9 +61,10 @@
 
 \end{titlepage}
 
+\setcounter{tocdepth}{1}
 \tableofcontents
 
-\newpage
+\bigskip
 
 \begin{abstract}
 The large-scale adoption of generative artificial intelligence has enabled the widespread production of synthetic content on social media, raising concerns about its potential role in amplifying emotional polarization in political discourse. In this study, we analyze approximately 140{,}000 comments collected from discussions surrounding 71 influential accounts on X (formerly Twitter) to examine whether AI-generated participation exhibits systematically different affective patterns from human discourse. Due to the absence of ground-truth labels, we adopt a weakly supervised framework in which probabilistic pseudo-labels from a state-of-the-art detection model are used to train an interpretable XGBoost classifier on linguistic, behavioral, and embedding-based features. Emotional intensity is modeled through a composite affective representation capturing rage, offensiveness, and hate-related language in conjunction with sentiment neutrality. Our results indicate that, on average, AI-generated comments display lower emotional volatility than human-authored content; however, a small subset of highly toxic users is disproportionately synthetic, suggesting concentrated misuse rather than uniform amplification. Furthermore, aggregating behavior at the user level substantially improves label stability and classification performance, highlighting the importance of longitudinal stylistic patterns. These findings suggest that AI-generated content is not inherently polarizing but can contribute to emotional disruption when deployed strategically at the extremes.
@@ -331,7 +333,7 @@ Between these extremes, the distribution shows a broad intermediate region spann
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.9\linewidth]{image/AI_confidence.png}
+    \includegraphics[width=0.72\linewidth]{image/AI_confidence.png}
     \caption{Distribution of AI confidence scores across the dataset. The distribution
     exhibits strong mass at both low and high confidence values, with a broad intermediate
     region reflecting ambiguous predictions.}
@@ -349,20 +351,19 @@ We jointly analyze user participation patterns and user-level label consistency 
 
 \begin{figure}[h]
     \centering
-    \includegraphics[width=0.9\linewidth]{image/user_bins.png}
+    \includegraphics[width=0.72\linewidth]{image/user_bins.png}
     \caption{User distribution across comment activity bins (1, 2, 3, 4, 5--10, and $>10$ comments).}
     \label{fig:user_bins}
 \end{figure}
 
 To assess whether repeated user activity leads to more reliable weak labels, we examine label agreement across multiple comments authored by the same user. For users with exactly two comments, we compute the proportion of cases in which the two assigned labels agree versus disagree. Despite the inherent noise of weak supervision, more than 70\% of these users receive consistent labels, indicating that even minimal repetition already yields a measurable stabilizing effect compared to single-comment observations.
 
-\FloatBarrier
 
 We extend this analysis to users with more than two comments by computing a weighted proportion of the positive label across each user’s comment history, incorporating confidence scores when available. Figure~\ref{fig:user_label_dist} shows the resulting distribution. Rather than concentrating near ambiguous mid-range values, the distribution becomes increasingly polarized toward 0 or 1 as the number of comments per user grows. This indicates that additional observations consistently reinforce a dominant label, providing further evidence that user-level aggregation reduces noise and improves label stability.
 
 \begin{figure}[h]
     \centering
-    \includegraphics[width=0.7\linewidth]{image/weighted_confidence.png}
+    \includegraphics[width=0.56\linewidth]{image/weighted_confidence.png}
     \caption{Distribution of weighted proportions of \texttt{AI confidence} for users with more than two comments.}
     \label{fig:user_label_dist}
 \end{figure}
@@ -371,7 +372,7 @@ Finally, Figure~\ref{fig:top_users} visualizes label proportions for the most ac
 
 \begin{figure}[h]
     \centering
-    \includegraphics[width=0.8\linewidth]{image/top_commentor.png}
+    \includegraphics[width=0.64\linewidth]{image/top_commentor.png}
     \caption{Label proportions for the most active users, showing near-complete dominance of a single label.}
     \label{fig:top_users}
 \end{figure}
@@ -380,7 +381,6 @@ Importantly, these empirical findings align with the feature-importance analysis
 
 Taken together, this analysis demonstrates that user-level aggregation not only stabilizes weak labels but also unlocks higher-order stylistic signals—particularly variance-based features—that contribute substantially to classification performance. This provides strong motivation for modeling users as aggregated entities rather than treating comments as independent samples.
 
-\FloatBarrier
 
 \subsubsection{Embedding Space Visualization}
 \label{sec:eda_embedding}
@@ -475,7 +475,6 @@ signals are preferred over discrete topic separation. Based on this qualitative
 structural assessment, MiniLM-L6-v2 embeddings are selected as the primary textual
 representation for subsequent experiments.
 
-\FloatBarrier
 
 \subsubsection{Summary of EDA Findings}
 \label{sec:eda_summary}
@@ -555,7 +554,7 @@ Figure~\ref{fig:confusion_conf099} shows the confusion matrix for the model trai
 
 \begin{figure}[ht]
     \centering
-    \includegraphics[width=0.55\linewidth]{result/confusion_mtr.png}
+    \includegraphics[width=0.44\linewidth]{result/confusion_mtr.png}
     \caption{Confusion matrix for the XGBoost model trained with confidence $>0.99$.}
     \label{fig:confusion_conf099}
 \end{figure}
@@ -568,24 +567,22 @@ Figure~\ref{fig:roc_conf099} presents the ROC curve for the final model, achievi
 
 \begin{figure}[ht]
     \centering
-    \includegraphics[width=0.55\linewidth]{result/ROC.png}
+    \includegraphics[width=0.44\linewidth]{result/ROC.png}
     \caption{ROC curve for the XGBoost model trained on strict confidence threshold.}
     \label{fig:roc_conf099}
 \end{figure}
 
-\FloatBarrier
 
 
 Additionally, Figure~\ref{fig:auc_vs_confidence} illustrates the relationship between pseudo-label confidence and ROC-AUC. Performance improves steadily as the confidence threshold increases, supporting the claim that ambiguous samples introduce noise rather than useful signal.
 
 \begin{figure}[ht]
     \centering
-    \includegraphics[width=0.55\linewidth]{result/AUC_over_conf.png}
+    \includegraphics[width=0.44\linewidth]{result/AUC_over_conf.png}
     \caption{ROC--AUC of the XGBoost model under varying pseudo-label confidence thresholds.}
     \label{fig:auc_vs_confidence}
 \end{figure}
 
-\FloatBarrier
 
 \subsection{User-Level Performance}
 \label{sec:userlevelperformance}
@@ -595,7 +592,6 @@ However, the confidence threshold used during pseudo-label filtering has a stron
 
 Through empirical evaluation, we find that intermediate confidence filtering provides the best trade-off between label reliability and data volume. Under this setting, user-level aggregation consistently outperforms single-comment classification, demonstrating that automated accounts exhibit stable behavioral signatures that are difficult to detect from isolated messages but become evident when historical context is available.
 
-\FloatBarrier
 
 \section{Hypothesis testing}
 
@@ -614,7 +610,7 @@ The empirical findings are consistent with the directional expectation of the hy
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.6\textwidth]{hypothesis_testing/H1.png}
+    \includegraphics[width=0.48\textwidth]{hypothesis_testing/H1.png}
     \caption{RBI distribution for human and bot-generated content.}
     \label{fig:h1}
 \end{figure}
@@ -627,7 +623,7 @@ The empirical results support the hypothesis. A Welch’s t-test revealed no sta
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.6\textwidth]{hypothesis_testing/H2.png}
+    \includegraphics[width=0.48\textwidth]{hypothesis_testing/H2.png}
     \caption{Trigger effect: emotional variance of reply chains for human and bot root comments.}
     \label{fig:h2}
 \end{figure}
@@ -641,7 +637,7 @@ Results indicate that while human commentators exhibit meaningful variance acros
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.6\textwidth]{hypothesis_testing/H3.png}
+    \includegraphics[width=0.48\textwidth]{hypothesis_testing/H3.png}
     \caption{Mean RBI by political orientation and commenter type.}
     \label{fig:h3}
 \end{figure}
@@ -654,7 +650,7 @@ The empirical findings strongly support the hypothesis. Figure 12 shows an analy
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.6\textwidth]{hypothesis_testing/H4.png}
+    \includegraphics[width=0.48\textwidth]{hypothesis_testing/H4.png}
     \caption{Bot concentration among top rage-baiting accounts across toxicity thresholds.}
     \label{fig:H4}
 \end{figure}
@@ -689,7 +685,7 @@ A core contribution of this interface is the interactive 3D scatter plot (Figure
 
     \centering
 
-    \includegraphics[width=1.0\linewidth]{image/app_screens/main_stats.png}
+    \includegraphics[width=0.64\linewidth]{image/app_screens/main_stats.png}
 
     \caption{The AI Slop Detector Dashboard. The central 3D visualization plots comments along Toxicity (x), Rage-Bait Index (y), and Sentiment (z) axes. Color coding indicates the dominant affective classification (e.g., Red for Hate Speech, Green for Positive). This view allows analysts to visually identify the ``uncanny valley'' of AI slop: clusters of points with neutral sentiment (z $\approx$ 0) but high Rage-Bait scores (y $>$ 0.7).}
 
@@ -710,7 +706,7 @@ Building on the findings in Section \ref{sec:userlevelperformance}, which demons
 
     \centering
 
-    \includegraphics[width=1.0\linewidth]{image/app_screens/user_stats.png}
+    \includegraphics[width=0.64\linewidth]{image/app_screens/user_stats.png}
 
     \caption{User Analysis View implementing the user-level aggregation strategy. The interface aggregates historical activity to compute mean Hate Rates and Offensive Rates per user. The system automatically flags accounts exceeding a toxicity threshold (Status: FLAGGED) or those exhibiting high-frequency automated behaviors, facilitating the identification of ``rage-bait'' actors described in Hypothesis 4.}
 
@@ -744,7 +740,7 @@ To demonstrate the ``Student Model'' described in Section \ref{sec:scalablemodel
 
     \centering
 
-    \includegraphics[width=1.0\linewidth]{image/app_screens/text_analyser.png}
+    \includegraphics[width=0.64\linewidth]{image/app_screens/text_analyser.png}
 
     \caption{Real-time Text Analyzer demonstrating the inference pipeline. The tool decomposes input text into probabilistic scores for Hate Speech, Offensiveness, and AI-Generation. It also calculates the composite Rage-Bait Index (RBI) in real-time, illustrating how neutral language can still register as high-RBI content if specific stylistic markers (e.g., capitalization, formal connectors) are present.}
 
@@ -761,7 +757,7 @@ Finally, to ensure reproducibility and transparency regarding the data collectio
 
 \begin{figure}[h]
     \centering
-    \includegraphics[width=1.0\linewidth]{image/app_screens/scraper_demo.png}
+    \includegraphics[width=0.64\linewidth]{image/app_screens/scraper_demo.png}
     \caption{Data Pipeline Console. This view visualizes the background ingestion processes, confirming the successful parsing of 181,076 rows and the extraction of 62 Latent Semantic Analysis (LSA) dimensions. It ensures transparency regarding the volume of data loaded and the specific NLP models currently active in the inference loop.}
     \label{fig:data_pipeline}
 \end{figure}
@@ -776,7 +772,7 @@ The Web Mining extension turns the one-off analysis into a continuously running 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[height=0.72\textheight]{image/system.png}
+    \includegraphics[height=0.55\textheight]{image/system.png}
     \caption{End-to-end architecture of the monitoring system: data sources, daily collection, storage, analysis, the human-reviewed warning list, and the outputs (dashboard, exported list, reports). Dotted arrows show the scheduler triggering the crawl and the flagging step.}
     \label{fig:system}
 \end{figure}
@@ -787,7 +783,7 @@ Because detector scores are probabilities and the detector was not trained on sh
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\linewidth]{image/watchlist_lifecycle.png}
+    \includegraphics[width=0.68\linewidth]{image/watchlist_lifecycle.png}
     \caption{Life cycle of an account on the warning list. Only human votes move an account from candidate to confirmed.}
     \label{fig:lifecycle}
 \end{figure}
